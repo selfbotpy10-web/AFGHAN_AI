@@ -25,6 +25,8 @@ jobs:
           cp mobile/pubspec.yaml /tmp/afghan_ai/pubspec.yaml
           rm -rf /tmp/afghan_ai/lib
           cp -r mobile/lib /tmp/afghan_ai/lib
+          mkdir -p /tmp/afghan_ai/assets
+          cp mobile/assets/afghan_ai_icon.png /tmp/afghan_ai/assets/afghan_ai_icon.png
 
       - name: Add Android permissions
         run: |
@@ -45,6 +47,10 @@ jobs:
       - name: Install dependencies
         working-directory: /tmp/afghan_ai
         run: flutter pub get
+
+      - name: Generate app icon
+        working-directory: /tmp/afghan_ai
+        run: dart run flutter_launcher_icons
 
       - name: Build APK
         working-directory: /tmp/afghan_ai
