@@ -70,7 +70,7 @@ class _ChatPageState extends State<ChatPage> {
   bool listening = false;
 
   String apiKey = '';
-  String model = 'gpt-5.4-mini';
+  String model = 'openrouter/free';
 
   @override
   void initState() {
@@ -82,7 +82,7 @@ class _ChatPageState extends State<ChatPage> {
     final p = await SharedPreferences.getInstance();
     setState(() {
       apiKey = p.getString('api_key') ?? '';
-      model = p.getString('model') ?? 'gpt-5.4-mini';
+      model = p.getString('model') ?? 'openrouter/free';
 
       final saved = p.getString('messages');
       if (saved != null) {
@@ -119,7 +119,7 @@ class _ChatPageState extends State<ChatPage> {
               controller: keyController,
               obscureText: true,
               decoration: const InputDecoration(
-                labelText: 'OpenAI API Key',
+                labelText: 'OpenRouter API Key',
                 hintText: 'sk-...',
               ),
             ),
@@ -251,11 +251,12 @@ class _ChatPageState extends State<ChatPage> {
           input.add({
             'role': 'user',
             'content': [
-              {'type': 'input_text', 'text': msg.text},
+              {'type': 'text', 'text': msg.text},
               {
-                'type': 'input_image',
-                'image_url': 'data:image/$ext;base64,$data',
-                'detail': 'auto'
+                'type': 'image_url',
+                'image_url': {
+                  'url': 'data:image/$ext;base64,$data'
+                }
               }
             ]
           });
@@ -268,16 +269,23 @@ class _ChatPageState extends State<ChatPage> {
       }
 
       final response = await http.post(
-        Uri.parse('https://api.openai.com/v1/responses'),
+        Uri.parse('https://openrouter.ai/api/v1/chat/completions'),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $apiKey',
+          'HTTP-Referer': 'https://afghan-ai.app',
+          'X-Title': 'AFGHAN AI',
         },
         body: jsonEncode({
           'model': model,
-          'instructions':
-              'You are AFGHAN AI. Answer helpfully in the language used by the user. Support Dari, Persian, Pashto and English.',
-          'input': input,
+          'messages': [
+            {
+              'role': 'system',
+              'content':
+                  'You are AFGHAN AI. Answer helpfully in the language used by the user. Support Dari, Persian, Pashto and English.',
+            },
+            ...input,
+          ],
         }),
       ).timeout(const Duration(seconds: 120));
 
@@ -289,13 +297,18 @@ class _ChatPageState extends State<ChatPage> {
         );
       }
 
-      String answer = data['output_text'] ?? '';
+      String answer = '';
+      final choices = data['choices'];
 
-      if (answer.isEmpty && data['output'] is List) {
-        for (final item in data['output']) {
-          for (final part in (item['content'] ?? [])) {
-            if (part['type'] == 'output_text') {
-              answer += part['text'] ?? '';
+      if (choices is List && choices.isNotEmpty) {
+        final content = choices[0]['message']?['content'];
+
+        if (content is String) {
+          answer = content;
+        } else if (content is List) {
+          for (final part in content) {
+            if (part is Map && part['type'] == 'text') {
+              answer += part['text']?.toString() ?? '';
             }
           }
         }
