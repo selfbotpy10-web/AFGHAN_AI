@@ -26,6 +26,22 @@ jobs:
           rm -rf /tmp/afghan_ai/lib
           cp -r mobile/lib /tmp/afghan_ai/lib
 
+      - name: Add Android permissions
+        run: |
+          python - <<'PY2'
+          from pathlib import Path
+          p = Path('/tmp/afghan_ai/android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          marker = '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
+          permissions = '''
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+          '''
+          if marker not in s:
+              raise SystemExit('Manifest marker not found')
+          p.write_text(s.replace(marker, marker + permissions, 1))
+          PY2
+
       - name: Install dependencies
         working-directory: /tmp/afghan_ai
         run: flutter pub get
