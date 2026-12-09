@@ -1,0 +1,40 @@
+name: Build AFGHAN AI APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create Android project
+        run: flutter create --platforms android --org com.afghanai --project-name afghan_ai /tmp/afghan_ai
+
+      - name: Add AFGHAN AI source
+        run: |
+          cp mobile/pubspec.yaml /tmp/afghan_ai/pubspec.yaml
+          rm -rf /tmp/afghan_ai/lib
+          cp -r mobile/lib /tmp/afghan_ai/lib
+
+      - name: Install dependencies
+        working-directory: /tmp/afghan_ai
+        run: flutter pub get
+
+      - name: Build APK
+        working-directory: /tmp/afghan_ai
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AFGHAN-AI-APK
+          path: /tmp/afghan_ai/build/app/outputs/flutter-apk/app-release.apk
